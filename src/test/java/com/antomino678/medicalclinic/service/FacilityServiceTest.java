@@ -38,7 +38,7 @@ public class FacilityServiceTest {
     }
 
     @Test
-    void getAllFacilities_FacilitiesExist_FacilitiesReturned() {
+    void getFacilities_FacilitiesExist_FacilitiesReturned() {
         // given
         List<Facility> facilities = List.of(
                 new Facility("szpital nr 1", "warszawa", "00-001", "polna", "10"),
@@ -47,7 +47,7 @@ public class FacilityServiceTest {
         when(facilityRepository.findAll(pageable)).thenReturn(new PageImpl<>(facilities, pageable, facilities.size()));
 
         // when
-        PageDto<FacilityDto> result = facilityService.getAllFacilities(pageable);
+        PageDto<FacilityDto> result = facilityService.getFacilities(pageable);
         List<FacilityDto> facilityDtos = result.content();
 
         // then
@@ -65,13 +65,13 @@ public class FacilityServiceTest {
     }
 
     @Test
-    void getAllFacilities_NoFacilities_EmptyListReturned() {
+    void getFacilities_NoFacilities_EmptyListReturned() {
         // given
         Pageable pageable = PageRequest.of(0, 10);
         when(facilityRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
         // when
-        PageDto<FacilityDto> result = facilityService.getAllFacilities(pageable);
+        PageDto<FacilityDto> result = facilityService.getFacilities(pageable);
         List<FacilityDto> facilityDtos = result.content();
 
         // then
@@ -79,13 +79,13 @@ public class FacilityServiceTest {
     }
 
     @Test
-    void getFacilityById_FacilityExists_FacilityReturned() {
+    void getFacility_FacilityExists_FacilityReturned() {
         // given
         Facility facility = new Facility("szpital nr 1", "warszawa", "00-001", "polna", "10");
         when(facilityRepository.findById(1L)).thenReturn(Optional.of(facility));
 
         // when
-        FacilityDto facilityDto = facilityService.getFacilityById(1L);
+        FacilityDto facilityDto = facilityService.getFacility(1L);
 
         // then
         assertAll(
@@ -98,13 +98,13 @@ public class FacilityServiceTest {
     }
 
     @Test
-    void getFacilityById_FacilityNotExists_ThrowsFacilityNotFoundException() {
+    void getFacility_FacilityNotExists_ThrowsFacilityNotFoundException() {
         // given
         when(facilityRepository.findById(1L)).thenReturn(Optional.empty());
 
         // when
         FacilityNotFoundException exception = assertThrows(FacilityNotFoundException.class,
-                () -> facilityService.getFacilityById(1L));
+                () -> facilityService.getFacility(1L));
 
         // then
         assertEquals("Facility with id 1 not found", exception.getMessage());

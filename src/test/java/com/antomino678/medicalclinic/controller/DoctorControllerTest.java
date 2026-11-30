@@ -47,7 +47,7 @@ public class DoctorControllerTest {
     @Test
     void getDoctors_DoctorsExist_DoctorsReturned() throws Exception {
         // given
-        when(doctorService.getAllDoctors(any(Pageable.class))).thenReturn(new PageDto<>(List.of(
+        when(doctorService.getDoctors(any(Pageable.class))).thenReturn(new PageDto<>(List.of(
                 new DoctorDto("jan", "kowalski", "kardiolog", 1L, new UserDto("jan@test.pl", 1L), Set.of()),
                 new DoctorDto("anna", "nowak", "dentysta", 2L, new UserDto("anna@test.pl", 2L), Set.of())), 0, 10, 2, 1));
 
@@ -65,7 +65,7 @@ public class DoctorControllerTest {
     @Test
     void getDoctor_DoctorExists_DoctorReturned() throws Exception {
         // given
-        when(doctorService.getDoctorById(1L)).thenReturn(
+        when(doctorService.getDoctor(1L)).thenReturn(
                 new DoctorDto("jan", "kowalski", "kardiolog", 1L, new UserDto("jan@test.pl", 1L), Set.of()));
 
         // when and then
@@ -81,7 +81,7 @@ public class DoctorControllerTest {
     @Test
     void getDoctor_DoctorNotExists_ThrowsDoctorNotFoundException() throws Exception {
         // given
-        when(doctorService.getDoctorById(1L)).thenThrow(new DoctorNotFoundException(1L));
+        when(doctorService.getDoctor(1L)).thenThrow(new DoctorNotFoundException(1L));
 
         // when and then
         mockMvc.perform(get("/doctors/1"))
@@ -137,13 +137,13 @@ public class DoctorControllerTest {
         mockMvc.perform(delete("/doctors/1"))
                 .andExpect(status().isNoContent());
 
-        verify(doctorService).deleteDoctorById(1L);
+        verify(doctorService).deleteDoctor(1L);
     }
 
     @Test
     void deleteDoctor_DoctorNotExists_ThrowsDoctorNotFoundException() throws Exception {
         // given
-        doThrow(new DoctorNotFoundException(1L)).when(doctorService).deleteDoctorById(1L);
+        doThrow(new DoctorNotFoundException(1L)).when(doctorService).deleteDoctor(1L);
 
         // when and then
         mockMvc.perform(delete("/doctors/1"))
@@ -154,7 +154,7 @@ public class DoctorControllerTest {
     void updateDoctor_DoctorExists_DoctorUpdated() throws Exception {
         // given
         UpdateDoctorDto updateDoctorDto = new UpdateDoctorDto("adam", "nowak", "dentysta");
-        when(doctorService.updateDoctorById(1L, updateDoctorDto)).thenReturn(
+        when(doctorService.updateDoctor(1L, updateDoctorDto)).thenReturn(
                 new DoctorDto("adam", "nowak", "dentysta", 1L, new UserDto("jan@test.pl", 1L), Set.of()));
 
         // when and then
@@ -171,7 +171,7 @@ public class DoctorControllerTest {
     void updateDoctor_DoctorNotExists_ThrowsDoctorNotFoundException() throws Exception {
         // given
         UpdateDoctorDto updateDoctorDto = new UpdateDoctorDto("adam", "nowak", "dentysta");
-        when(doctorService.updateDoctorById(1L, updateDoctorDto)).thenThrow(new DoctorNotFoundException(1L));
+        when(doctorService.updateDoctor(1L, updateDoctorDto)).thenThrow(new DoctorNotFoundException(1L));
 
         // when and then
         mockMvc.perform(put("/doctors/1")

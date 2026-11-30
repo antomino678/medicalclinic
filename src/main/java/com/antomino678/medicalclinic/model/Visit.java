@@ -26,10 +26,15 @@ public class Visit {
     @JoinColumn(name = "patient_id")
     private Patient patient;
 
-    public Visit(LocalDateTime startTime, LocalDateTime endTime, Doctor doctor) {
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "facility_id", nullable = false)
+    private Facility facility;
+
+    public Visit(LocalDateTime startTime, LocalDateTime endTime, Doctor doctor, Facility facility) {
         this.startTime = startTime;
         this.endTime = endTime;
         this.doctor = doctor;
+        this.facility = facility;
     }
 
     public void assignPatient(Patient patient) {

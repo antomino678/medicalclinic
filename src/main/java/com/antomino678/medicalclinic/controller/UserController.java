@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -29,7 +30,7 @@ public class UserController {
     @ApiResponse(responseCode = "200", description = "Page of users")
     @GetMapping
     public PageDto<UserDto> getUsers(@ParameterObject Pageable pageable) {
-        return userService.findAllUsers(pageable);
+        return userService.getUsers(pageable);
     }
 
     @Operation(summary = "Get user by email")
@@ -39,18 +40,18 @@ public class UserController {
     @GetMapping("/{email}")
     public UserDto getUser(@Parameter(description = "User email", example = "jan@test.pl")
                            @PathVariable String email) {
-        return userService.findUserByEmail(email);
+        return userService.getUser(email);
     }
 
     @Operation(summary = "Create user")
     @ApiResponse(responseCode = "201", description = "User created")
-    @ApiResponse(responseCode = "400", description = "Email is empty",
+    @ApiResponse(responseCode = "400", description = "Invalid request data (e.g. empty email or password)",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @ApiResponse(responseCode = "409", description = "User with this email already exists",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UserDto createUser(@RequestBody CreateUserDto createUserDto) {
+    public UserDto createUser(@Valid @RequestBody CreateUserDto createUserDto) {
         return userService.addUser(createUserDto);
     }
 
@@ -64,18 +65,20 @@ public class UserController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteUser(@Parameter(description = "User email", example = "jan@test.pl")
                            @PathVariable String email) {
-        userService.deleteUserByEmail(email);
+        userService.deleteUser(email);
     }
 
     @Operation(summary = "Change user password")
     @ApiResponse(responseCode = "204", description = "Password changed")
+    @ApiResponse(responseCode = "400", description = "Invalid request data (e.g. empty new password)",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @ApiResponse(responseCode = "404", description = "User not found",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @PatchMapping("/{email}/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@Parameter(description = "User email", example = "jan@test.pl")
                                @PathVariable String email,
-                               @RequestBody ChangePasswordDto changePasswordDto) {
+                               @Valid @RequestBody ChangePasswordDto changePasswordDto) {
         userService.changePassword(email, changePasswordDto);
     }
 }

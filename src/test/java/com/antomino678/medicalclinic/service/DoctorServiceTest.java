@@ -16,6 +16,7 @@ import com.antomino678.medicalclinic.model.User;
 import com.antomino678.medicalclinic.repository.DoctorRepository;
 import com.antomino678.medicalclinic.repository.FacilityRepository;
 import com.antomino678.medicalclinic.repository.UserRepository;
+import com.antomino678.medicalclinic.repository.VisitRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -37,6 +38,7 @@ public class DoctorServiceTest {
     private DoctorRepository doctorRepository;
     private UserRepository userRepository;
     private FacilityRepository facilityRepository;
+    private VisitRepository visitRepository;
     private DoctorMapper doctorMapper;
 
     @BeforeEach
@@ -44,12 +46,13 @@ public class DoctorServiceTest {
         this.doctorRepository = Mockito.mock(DoctorRepository.class);
         this.userRepository = Mockito.mock(UserRepository.class);
         this.facilityRepository = Mockito.mock(FacilityRepository.class);
+        this.visitRepository = Mockito.mock(VisitRepository.class);
         this.doctorMapper = Mappers.getMapper(DoctorMapper.class);
-        this.doctorService = new DoctorService(doctorRepository, userRepository, facilityRepository, doctorMapper);
+        this.doctorService = new DoctorService(doctorRepository, userRepository, facilityRepository, visitRepository, doctorMapper);
     }
 
     @Test
-    void getAllDoctors_DoctorsExist_DoctorsReturned() {
+    void getDoctors_DoctorsExist_DoctorsReturned() {
         // given
         List<Doctor> doctors = List.of(
                 new Doctor("jan", "kowalski", "kardiolog", new User("jan@test.pl", "pass")),
@@ -58,7 +61,7 @@ public class DoctorServiceTest {
         when(doctorRepository.findAll(pageable)).thenReturn(new PageImpl<>(doctors, pageable, doctors.size()));
 
         // when
-        PageDto<DoctorDto> result = doctorService.getAllDoctors(pageable);
+        PageDto<DoctorDto> result = doctorService.getDoctors(pageable);
         List<DoctorDto> doctorDtos = result.content();
 
         // then
@@ -75,13 +78,13 @@ public class DoctorServiceTest {
     }
 
     @Test
-    void getAllDoctors_NoDoctors_EmptyListReturned() {
+    void getDoctors_NoDoctors_EmptyListReturned() {
         // given
         Pageable pageable = PageRequest.of(0, 10);
         when(doctorRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
         // when
-        PageDto<DoctorDto> result = doctorService.getAllDoctors(pageable);
+        PageDto<DoctorDto> result = doctorService.getDoctors(pageable);
         List<DoctorDto> doctorDtos = result.content();
 
         // then
@@ -89,13 +92,13 @@ public class DoctorServiceTest {
     }
 
     @Test
-    void getDoctorById_DoctorExists_DoctorReturned() {
+    void getDoctor_DoctorExists_DoctorReturned() {
         // given
         Doctor doctor = new Doctor("jan", "kowalski", "kardiolog", new User("jan@test.pl", "pass"));
         when(doctorRepository.findById(1L)).thenReturn(Optional.of(doctor));
 
         // when
-        DoctorDto doctorDto = doctorService.getDoctorById(1L);
+        DoctorDto doctorDto = doctorService.getDoctor(1L);
 
         // then
         assertAll(
@@ -107,13 +110,13 @@ public class DoctorServiceTest {
     }
 
     @Test
-    void getDoctorById_DoctorNotExists_ThrowsDoctorNotFoundException() {
+    void getDoctor_DoctorNotExists_ThrowsDoctorNotFoundException() {
         // given
         when(doctorRepository.findById(1L)).thenReturn(Optional.empty());
 
         // when
         DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class,
-                () -> doctorService.getDoctorById(1L));
+                () -> doctorService.getDoctor(1L));
 
         // then
         assertEquals("Doctor with id 1 not found", exception.getMessage());
@@ -174,26 +177,26 @@ public class DoctorServiceTest {
     }
 
     @Test
-    void deleteDoctorById_DoctorExists_DoctorDeleted() {
+    void deleteDoctor_DoctorExists_DoctorDeleted() {
         // given
         Doctor doctor = new Doctor("jan", "kowalski", "kardiolog", new User("jan@test.pl", "pass"));
         when(doctorRepository.findById(1L)).thenReturn(Optional.of(doctor));
 
         // when
-        doctorService.deleteDoctorById(1L);
+        doctorService.deleteDoctor(1L);
 
         // then
         verify(doctorRepository).delete(doctor);
     }
 
     @Test
-    void deleteDoctorById_DoctorNotExists_ThrowsDoctorNotFoundException() {
+    void deleteDoctor_DoctorNotExists_ThrowsDoctorNotFoundException() {
         // given
         when(doctorRepository.findById(1L)).thenReturn(Optional.empty());
 
         // when
         DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class,
-                () -> doctorService.deleteDoctorById(1L));
+                () -> doctorService.deleteDoctor(1L));
 
         // then
         assertEquals("Doctor with id 1 not found", exception.getMessage());
@@ -201,14 +204,14 @@ public class DoctorServiceTest {
     }
 
     @Test
-    void updateDoctorById_DoctorExists_DoctorUpdated() {
+    void updateDoctor_DoctorExists_DoctorUpdated() {
         // given
         Doctor doctor = new Doctor("jan", "kowalski", "kardiolog", new User("jan@test.pl", "pass"));
         when(doctorRepository.findById(1L)).thenReturn(Optional.of(doctor));
         when(doctorRepository.save(doctor)).thenReturn(doctor);
 
         // when
-        DoctorDto doctorDto = doctorService.updateDoctorById(1L, new UpdateDoctorDto("adam", "nowak", "dentysta"));
+        DoctorDto doctorDto = doctorService.updateDoctor(1L, new UpdateDoctorDto("adam", "nowak", "dentysta"));
 
         // then
         assertAll(
@@ -220,13 +223,13 @@ public class DoctorServiceTest {
     }
 
     @Test
-    void updateDoctorById_DoctorNotExists_ThrowsDoctorNotFoundException() {
+    void updateDoctor_DoctorNotExists_ThrowsDoctorNotFoundException() {
         // given
         when(doctorRepository.findById(1L)).thenReturn(Optional.empty());
 
         // when
         DoctorNotFoundException exception = assertThrows(DoctorNotFoundException.class,
-                () -> doctorService.updateDoctorById(1L, new UpdateDoctorDto("adam", "nowak", "dentysta")));
+                () -> doctorService.updateDoctor(1L, new UpdateDoctorDto("adam", "nowak", "dentysta")));
 
         // then
         assertEquals("Doctor with id 1 not found", exception.getMessage());

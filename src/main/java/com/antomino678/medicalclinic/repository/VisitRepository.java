@@ -11,6 +11,11 @@ public interface VisitRepository extends JpaRepository<Visit, Long> {
     boolean existsByDoctorIdAndStartTimeLessThanAndEndTimeGreaterThan(Long doctorId,
                                                                       LocalDateTime endTime,
                                                                       LocalDateTime startTime);
+
     Page<Visit> findByPatientUserEmail(String email, Pageable pageable);
+
+    boolean existsByDoctorId(Long doctorId);
+
+    boolean existsByPatientId(Long patientId);
 }
 

@@ -42,7 +42,7 @@ public class UserControllerTest {
     @Test
     void getUsers_UsersExist_UsersReturned() throws Exception {
         // given
-        when(userService.findAllUsers(any(Pageable.class))).thenReturn(new PageDto<>(List.of(
+        when(userService.getUsers(any(Pageable.class))).thenReturn(new PageDto<>(List.of(
                 new UserDto("test@test.pl", 1L),
                 new UserDto("email@test.pl", 2L)), 0, 10, 2, 1));
 
@@ -60,7 +60,7 @@ public class UserControllerTest {
     @Test
     void getUser_UserExists_UserReturned() throws Exception {
         // given
-        when(userService.findUserByEmail("test@test.pl")).thenReturn(new UserDto("test@test.pl", 1L));
+        when(userService.getUser("test@test.pl")).thenReturn(new UserDto("test@test.pl", 1L));
 
         // when and then
         mockMvc.perform(get("/users/test@test.pl"))
@@ -72,7 +72,7 @@ public class UserControllerTest {
     @Test
     void getUser_UserNotExists_ThrowsUserNotFoundException() throws Exception {
         // given
-        when(userService.findUserByEmail("test@test.pl")).thenThrow(new UserNotFoundException("test@test.pl"));
+        when(userService.getUser("test@test.pl")).thenThrow(new UserNotFoundException("test@test.pl"));
 
         // when and then
         mockMvc.perform(get("/users/test@test.pl"))
@@ -114,14 +114,14 @@ public class UserControllerTest {
         mockMvc.perform(delete("/users/test@test.pl"))
                 .andExpect(status().isNoContent());
 
-        verify(userService).deleteUserByEmail("test@test.pl");
+        verify(userService).deleteUser("test@test.pl");
     }
 
     @Test
     void deleteUser_UserNotExists_ThrowsUserNotFoundException() throws Exception {
         // given
         doThrow(new UserNotFoundException("test@test.pl"))
-                .when(userService).deleteUserByEmail("test@test.pl");
+                .when(userService).deleteUser("test@test.pl");
 
         // when and then
         mockMvc.perform(delete("/users/test@test.pl"))
@@ -132,7 +132,7 @@ public class UserControllerTest {
     void deleteUser_UserHasPatient_ThrowsUserHasPatientException() throws Exception {
         // given
         doThrow(new UserHasPatientException("test@test.pl"))
-                .when(userService).deleteUserByEmail("test@test.pl");
+                .when(userService).deleteUser("test@test.pl");
 
         // when and then
         mockMvc.perform(delete("/users/test@test.pl"))

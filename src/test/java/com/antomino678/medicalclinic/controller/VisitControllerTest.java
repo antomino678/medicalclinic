@@ -29,6 +29,8 @@ import java.util.List;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -54,10 +56,10 @@ public class VisitControllerTest {
     void getVisits_VisitsExist_VisitsReturned() throws Exception {
         // given
         List<VisitDto> visits = List.of(
-                new VisitDto(START, END, null, null, 1L),
-                new VisitDto(START.plusHours(1), END.plusHours(1), null, null, 2L)
+                new VisitDto(START, END, null, null, 1L, null),
+                new VisitDto(START.plusHours(1), END.plusHours(1), null, null, 2L, null)
         );
-        when(visitService.getAllVisits(any(Pageable.class))).thenReturn(new PageDto<>(visits, 0, 10, 2, 1));
+        when(visitService.getVisits(any(Pageable.class))).thenReturn(new PageDto<>(visits, 0, 10, 2, 1));
 
         // when and then
         mockMvc.perform(get("/visits"))
@@ -75,8 +77,8 @@ public class VisitControllerTest {
     @Test
     void getVisit_VisitExists_VisitReturned() throws Exception {
         // given
-        VisitDto visitDto = new VisitDto(START, END, null, null, 1L);
-        when(visitService.findById(1L)).thenReturn(visitDto);
+        VisitDto visitDto = new VisitDto(START, END, null, null, 1L, null);
+        when(visitService.getVisit(1L)).thenReturn(visitDto);
 
         // when and then
         mockMvc.perform(get("/visits/1"))
@@ -89,7 +91,7 @@ public class VisitControllerTest {
     @Test
     void getVisit_VisitNotExists_ThrowsVisitNotFoundException() throws Exception {
         // given
-        when(visitService.findById(1L)).thenThrow(new VisitNotFoundException(1L));
+        when(visitService.getVisit(1L)).thenThrow(new VisitNotFoundException(1L));
 
         // when and then
         mockMvc.perform(get("/visits/1"))
@@ -98,35 +100,37 @@ public class VisitControllerTest {
     }
 
     @Test
-    void getPatientVisits_PatientExists_VisitsReturned() throws Exception {
+    void getVisits_PatientEmailGiven_PatientVisitsReturned() throws Exception {
         // given
         when(visitService.getPatientVisits(eq("test@test.pl"), any(Pageable.class)))
-                .thenReturn(new PageDto<>(List.of(new VisitDto(START, END, null, null, 1L)), 0, 10, 1, 1));
+                .thenReturn(new PageDto<>(List.of(new VisitDto(START, END, null, null, 1L, null)), 0, 10, 1, 1));
 
         // when and then
-        mockMvc.perform(get("/visits/patient/test@test.pl"))
+        mockMvc.perform(get("/visits").param("patientEmail", "test@test.pl"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(1));
+
+        verify(visitService, never()).getVisits(any(Pageable.class));
     }
 
     @Test
-    void getPatientVisits_PatientNotExists_ThrowsPatientNotFoundException() throws Exception {
+    void getVisits_PatientNotExists_ThrowsPatientNotFoundException() throws Exception {
         // given
         when(visitService.getPatientVisits(eq("test@test.pl"), any(Pageable.class)))
                 .thenThrow(new PatientNotFoundException("test@test.pl"));
 
         // when and then
-        mockMvc.perform(get("/visits/patient/test@test.pl"))
+        mockMvc.perform(get("/visits").param("patientEmail", "test@test.pl"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void createVisit_ValidData_VisitCreated() throws Exception {
         // given
-        CreateVisitDto createVisitDto = new CreateVisitDto(START, END, 1L);
-        when(visitService.addVisit(createVisitDto)).thenReturn(new VisitDto(START, END, null, null, 1L));
+        CreateVisitDto createVisitDto = new CreateVisitDto(START, END, 1L, 1L);
+        when(visitService.addVisit(createVisitDto)).thenReturn(new VisitDto(START, END, null, null, 1L, null));
 
         // when and then
         mockMvc.perform(post("/visits")
@@ -141,7 +145,7 @@ public class VisitControllerTest {
     @Test
     void createVisit_InvalidTime_ThrowsInvalidVisitTimeException() throws Exception {
         // given
-        CreateVisitDto createVisitDto = new CreateVisitDto(END, START, 1L);
+        CreateVisitDto createVisitDto = new CreateVisitDto(END, START, 1L, 1L);
         when(visitService.addVisit(createVisitDto))
                 .thenThrow(new InvalidVisitTimeException("Visit start must be before end"));
 
@@ -156,7 +160,7 @@ public class VisitControllerTest {
     @Test
     void createVisit_DoctorNotExists_ThrowsDoctorNotFoundException() throws Exception {
         // given
-        CreateVisitDto createVisitDto = new CreateVisitDto(START, END, 1L);
+        CreateVisitDto createVisitDto = new CreateVisitDto(START, END, 1L, 1L);
         when(visitService.addVisit(createVisitDto)).thenThrow(new DoctorNotFoundException(1L));
 
         // when and then
@@ -169,7 +173,7 @@ public class VisitControllerTest {
     @Test
     void createVisit_VisitOverlaps_ThrowsVisitOverlapsException() throws Exception {
         // given
-        CreateVisitDto createVisitDto = new CreateVisitDto(START, END, 1L);
+        CreateVisitDto createVisitDto = new CreateVisitDto(START, END, 1L, 1L);
         when(visitService.addVisit(createVisitDto)).thenThrow(new VisitOverlapsException(1L, START, END));
 
         // when and then
@@ -192,7 +196,7 @@ public class VisitControllerTest {
                 LocalDate.of(2005, 2, 15)
         );
         when(visitService.registerPatient(1L, bookVisitDto))
-                .thenReturn(new VisitDto(START, END, null, patientDto, 1L));
+                .thenReturn(new VisitDto(START, END, null, patientDto, 1L, null));
 
         // when and then
         mockMvc.perform(patch("/visits/1/patient")

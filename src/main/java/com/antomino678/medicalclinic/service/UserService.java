@@ -26,12 +26,12 @@ public class UserService {
     private final DoctorRepository doctorRepository;
     private final UserMapper userMapper;
 
-    public PageDto<UserDto> findAllUsers(Pageable pageable) {
+    public PageDto<UserDto> getUsers(Pageable pageable) {
         return PageDto.from(userRepository.findAll(pageable)
                 .map(userMapper::toDto));
     }
 
-    public UserDto findUserByEmail(String rawEmail) {
+    public UserDto getUser(String rawEmail) {
         String email = EmailNormalizer.normalize(rawEmail);
         return userRepository.findUserByEmail(email)
                 .map(userMapper::toDto)
@@ -48,9 +48,10 @@ public class UserService {
         return userMapper.toDto(user);
     }
 
-    public void deleteUserByEmail(String rawEmail) {
+    public void deleteUser(String rawEmail) {
         String email = EmailNormalizer.normalize(rawEmail);
-        User user = userRepository.findUserByEmail(email).orElseThrow(() -> new UserNotFoundException(email));
+        User user = userRepository.findUserByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException(email));
         if (patientRepository.existsByUserId(user.getId())) {
             throw new UserHasPatientException(email);
         }

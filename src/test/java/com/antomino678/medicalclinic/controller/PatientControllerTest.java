@@ -62,7 +62,7 @@ public class PatientControllerTest {
                         LocalDate.of(2001, 1, 1)
                 )
         );
-        when(patientService.getAllPatients(any(Pageable.class)))
+        when(patientService.getPatients(any(Pageable.class)))
                 .thenReturn(new PageDto<>(patients, 0, 2, 2, 1));
 
         // when and then
@@ -89,7 +89,7 @@ public class PatientControllerTest {
     @Test
     void getPatients_NoPatients_EmptyListReturned() throws Exception {
         // given
-        when(patientService.getAllPatients(any(Pageable.class)))
+        when(patientService.getPatients(any(Pageable.class)))
                 .thenReturn(new PageDto<>(List.of(), 0, 10, 0, 0));
 
         // when and then
@@ -110,7 +110,7 @@ public class PatientControllerTest {
                 "500100900",
                 LocalDate.of(2001, 1, 1)
         );
-        when(patientService.getPatientByEmail("test@test.pl")).thenReturn(patientDto);
+        when(patientService.getPatient("test@test.pl")).thenReturn(patientDto);
 
         // when and then
         mockMvc.perform(get("/patients/test@test.pl"))
@@ -126,7 +126,7 @@ public class PatientControllerTest {
     @Test
     void getPatient_PatientNotExists_ThrowsPatientNotFoundException() throws Exception {
         // given
-        when(patientService.getPatientByEmail("test@test.pl")).thenThrow(new PatientNotFoundException("test@test.pl"));
+        when(patientService.getPatient("test@test.pl")).thenThrow(new PatientNotFoundException("test@test.pl"));
 
         // when and then
         mockMvc.perform(get("/patients/test@test.pl"))
@@ -214,14 +214,14 @@ public class PatientControllerTest {
         mockMvc.perform(delete("/patients/test@test.pl"))
                 .andExpect(status().isNoContent());
 
-        verify(patientService).deletePatientByEmail("test@test.pl");
+        verify(patientService).deletePatient("test@test.pl");
     }
 
     @Test
     void deletePatient_PatientNotExists_ThrowsPatientNotFoundException() throws Exception {
         // given
         doThrow(new PatientNotFoundException("test@test.pl"))
-                .when(patientService).deletePatientByEmail("test@test.pl");
+                .when(patientService).deletePatient("test@test.pl");
 
         // when and then
         mockMvc.perform(delete("/patients/test@test.pl"))
@@ -245,7 +245,7 @@ public class PatientControllerTest {
                 "500200300",
                 LocalDate.of(2003, 1, 1)
         );
-        when(patientService.updatePatientByEmail("test@test.pl", updatePatientDto)).thenReturn(patientDto);
+        when(patientService.updatePatient("test@test.pl", updatePatientDto)).thenReturn(patientDto);
 
         // when and then
         mockMvc.perform(put("/patients/test@test.pl")
@@ -269,7 +269,7 @@ public class PatientControllerTest {
                 "500200300",
                 LocalDate.of(2003, 1, 1)
         );
-        when(patientService.updatePatientByEmail("test@test.pl", updatePatientDto))
+        when(patientService.updatePatient("test@test.pl", updatePatientDto))
                 .thenThrow(new PatientNotFoundException("test@test.pl"));
 
         // when and then

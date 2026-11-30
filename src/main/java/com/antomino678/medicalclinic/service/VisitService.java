@@ -7,9 +7,11 @@ import com.antomino678.medicalclinic.dto.VisitDto;
 import com.antomino678.medicalclinic.exception.*;
 import com.antomino678.medicalclinic.mapper.VisitMapper;
 import com.antomino678.medicalclinic.model.Doctor;
+import com.antomino678.medicalclinic.model.Facility;
 import com.antomino678.medicalclinic.model.Patient;
 import com.antomino678.medicalclinic.model.Visit;
 import com.antomino678.medicalclinic.repository.DoctorRepository;
+import com.antomino678.medicalclinic.repository.FacilityRepository;
 import com.antomino678.medicalclinic.repository.PatientRepository;
 import com.antomino678.medicalclinic.repository.VisitRepository;
 import com.antomino678.medicalclinic.util.EmailNormalizer;
@@ -19,20 +21,23 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
 @RequiredArgsConstructor
 @Service
 public class VisitService {
     private final VisitRepository visitRepository;
     private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
+    private final FacilityRepository facilityRepository;
     private final VisitMapper visitMapper;
 
-    public PageDto<VisitDto> getAllVisits(Pageable pageable) {
+    public PageDto<VisitDto> getVisits(Pageable pageable) {
         return PageDto.from(visitRepository.findAll(pageable)
                 .map(visitMapper::toDto));
     }
 
-    public VisitDto findById(Long id) {
+    public VisitDto getVisit(Long id) {
         return visitRepository.findById(id)
                 .map(visitMapper::toDto)
                 .orElseThrow(() -> new VisitNotFoundException(id));
@@ -43,20 +48,18 @@ public class VisitService {
         VisitTimeValidator.validate(createVisitDto.startTime(), createVisitDto.endTime());
         Doctor doctor = doctorRepository.findById(createVisitDto.doctorId())
                 .orElseThrow(() -> new DoctorNotFoundException(createVisitDto.doctorId()));
-        Visit visit = new Visit(createVisitDto.startTime(), createVisitDto.endTime(), doctor);
-        if (visitRepository.existsByDoctorIdAndStartTimeLessThanAndEndTimeGreaterThan(
-                doctor.getId(),
-                visit.getEndTime(),
-                visit.getStartTime())) {
-            throw new VisitOverlapsException(doctor.getId(), visit.getStartTime(), visit.getEndTime());
-        }
-
+        Facility facility = facilityRepository.findById(createVisitDto.facilityId())
+                .orElseThrow(() -> new FacilityNotFoundException(createVisitDto.facilityId()));
+        validateDoctorWorksInFacility(doctor, facility);
+        validateDoctorAvailability(doctor.getId(), createVisitDto.startTime(), createVisitDto.endTime());
+        Visit visit = new Visit(createVisitDto.startTime(), createVisitDto.endTime(), doctor, facility);
         return visitMapper.toDto(visitRepository.save(visit));
     }
 
     @Transactional
     public VisitDto registerPatient(Long id, BookVisitDto bookVisitDto) {
-        Visit visit = visitRepository.findById(id).orElseThrow(() -> new VisitNotFoundException(id));
+        Visit visit = visitRepository.findById(id)
+                .orElseThrow(() -> new VisitNotFoundException(id));
         if (visit.isBooked()) {
             throw new VisitAlreadyBookedException(id);
         }
@@ -76,4 +79,17 @@ public class VisitService {
         return PageDto.from(visitRepository.findByPatientUserEmail(email, pageable)
                 .map(visitMapper::toDto));
     }
+
+    private void validateDoctorAvailability(Long doctorId, LocalDateTime startTime, LocalDateTime endTime) {
+        if (visitRepository.existsByDoctorIdAndStartTimeLessThanAndEndTimeGreaterThan(doctorId, endTime, startTime)) {
+            throw new VisitOverlapsException(doctorId, startTime, endTime);
+        }
+    }
+
+    private void validateDoctorWorksInFacility(Doctor doctor, Facility facility) {
+        if (!doctor.getFacilities().contains(facility)) {
+            throw new DoctorNotAssignedToFacilityException(doctor.getId(), facility.getId());
+        }
+    }
 }
+

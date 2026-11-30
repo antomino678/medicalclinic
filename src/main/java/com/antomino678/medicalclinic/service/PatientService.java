@@ -5,6 +5,7 @@ import com.antomino678.medicalclinic.dto.PageDto;
 import com.antomino678.medicalclinic.dto.PatientDto;
 import com.antomino678.medicalclinic.dto.UpdatePatientDto;
 import com.antomino678.medicalclinic.exception.PatientAlreadyExistsException;
+import com.antomino678.medicalclinic.exception.PatientHasVisitsException;
 import com.antomino678.medicalclinic.exception.PatientNotFoundException;
 import com.antomino678.medicalclinic.exception.UserNotFoundException;
 import com.antomino678.medicalclinic.mapper.PatientMapper;
@@ -12,6 +13,7 @@ import com.antomino678.medicalclinic.model.Patient;
 import com.antomino678.medicalclinic.model.User;
 import com.antomino678.medicalclinic.repository.PatientRepository;
 import com.antomino678.medicalclinic.repository.UserRepository;
+import com.antomino678.medicalclinic.repository.VisitRepository;
 import com.antomino678.medicalclinic.util.EmailNormalizer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -22,14 +24,15 @@ import org.springframework.stereotype.Service;
 public class PatientService {
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
+    private final VisitRepository visitRepository;
     private final PatientMapper patientMapper;
 
-    public PageDto<PatientDto> getAllPatients(Pageable pageable) {
+    public PageDto<PatientDto> getPatients(Pageable pageable) {
         return PageDto.from(patientRepository.findAll(pageable)
                 .map(patientMapper::toDto));
     }
 
-    public PatientDto getPatientByEmail(String rawEmail) {
+    public PatientDto getPatient(String rawEmail) {
         String email = EmailNormalizer.normalize(rawEmail);
         return patientRepository.findByUserEmail(email)
                 .map(patientMapper::toDto)
@@ -37,8 +40,7 @@ public class PatientService {
     }
 
     public PatientDto addPatient(CreatePatientDto createPatientDto) {
-        User user = userRepository
-                .findById(createPatientDto.userId())
+        User user = userRepository.findById(createPatientDto.userId())
                 .orElseThrow(() -> new UserNotFoundException(createPatientDto.userId()));
         if (patientRepository.existsByUserId(createPatientDto.userId())) {
             throw new PatientAlreadyExistsException(createPatientDto.userId());
@@ -47,15 +49,17 @@ public class PatientService {
         return patientMapper.toDto(patientRepository.save(patient));
     }
 
-    public void deletePatientByEmail(String rawEmail) {
+    public void deletePatient(String rawEmail) {
         String email = EmailNormalizer.normalize(rawEmail);
-        if (patientRepository.findByUserEmail(email).isEmpty()) {
-            throw new PatientNotFoundException(email);
+        Patient patient = patientRepository.findByUserEmail(email)
+                .orElseThrow(() -> new PatientNotFoundException(email));
+        if (visitRepository.existsByPatientId(patient.getId())) {
+            throw new PatientHasVisitsException(email);
         }
-        patientRepository.deleteByUserEmail(email);
+        patientRepository.delete(patient);
     }
 
-    public PatientDto updatePatientByEmail(String rawEmail, UpdatePatientDto updatePatientDto) {
+    public PatientDto updatePatient(String rawEmail, UpdatePatientDto updatePatientDto) {
         String email = EmailNormalizer.normalize(rawEmail);
         Patient patient = patientRepository.findByUserEmail(email)
                 .orElseThrow(() -> new PatientNotFoundException(email));

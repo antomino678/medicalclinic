@@ -12,6 +12,7 @@ import com.antomino678.medicalclinic.model.Patient;
 import com.antomino678.medicalclinic.model.User;
 import com.antomino678.medicalclinic.repository.PatientRepository;
 import com.antomino678.medicalclinic.repository.UserRepository;
+import com.antomino678.medicalclinic.repository.VisitRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -33,18 +34,20 @@ public class PatientServiceTest {
     private PatientService patientService;
     private PatientRepository patientRepository;
     private UserRepository userRepository;
+    private VisitRepository visitRepository;
     private PatientMapper patientMapper;
 
     @BeforeEach
     void setUp() {
         this.patientRepository = Mockito.mock(PatientRepository.class);
         this.userRepository = Mockito.mock(UserRepository.class);
+        this.visitRepository = Mockito.mock(VisitRepository.class);
         this.patientMapper = Mappers.getMapper(PatientMapper.class);
-        this.patientService = new PatientService(patientRepository, userRepository, patientMapper);
+        this.patientService = new PatientService(patientRepository, userRepository, visitRepository, patientMapper);
     }
 
     @Test
-    void getAllPatients_PatientsExist_PatientsReturned() {
+    void getPatients_PatientsExist_PatientsReturned() {
         // given
         List<Patient> patients = List.of(new Patient(
                         "123123",
@@ -64,7 +67,7 @@ public class PatientServiceTest {
         when(patientRepository.findAll(pageable)).thenReturn(new PageImpl<>(patients, pageable, 5));
 
         // when
-        PageDto<PatientDto> result = patientService.getAllPatients(pageable);
+        PageDto<PatientDto> result = patientService.getPatients(pageable);
         List<PatientDto> patientDtos = result.content();
 
         // then
@@ -90,13 +93,13 @@ public class PatientServiceTest {
     }
 
     @Test
-    void getAllPatients_NoPatients_EmptyListReturned() {
+    void getPatients_NoPatients_EmptyListReturned() {
         // given
         Pageable pageable = PageRequest.of(0, 10);
         when(patientRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
         // when
-        PageDto<PatientDto> result = patientService.getAllPatients(pageable);
+        PageDto<PatientDto> result = patientService.getPatients(pageable);
 
         // then
         assertAll(
@@ -106,7 +109,7 @@ public class PatientServiceTest {
     }
 
     @Test
-    void getPatientByEmail_PatientExists_PatientReturned() {
+    void getPatient_PatientExists_PatientReturned() {
         // given
         Optional<Patient> patient = Optional.of(
                 new Patient(
@@ -119,7 +122,7 @@ public class PatientServiceTest {
         when(patientRepository.findByUserEmail("test@test.pl")).thenReturn(patient);
 
         // when
-        PatientDto patientDto = patientService.getPatientByEmail("test@test.pl");
+        PatientDto patientDto = patientService.getPatient("test@test.pl");
 
         // then
         assertAll(
@@ -133,20 +136,20 @@ public class PatientServiceTest {
     }
 
     @Test
-    void getPatientByEmail_PatientNotExists_ThrowsPatientNotFoundException() {
+    void getPatient_PatientNotExists_ThrowsPatientNotFoundException() {
         // given
         when(patientRepository.findByUserEmail("test@test.pl")).thenReturn(Optional.empty());
 
         // when
         PatientNotFoundException exception = assertThrows(PatientNotFoundException.class,
-                () -> patientService.getPatientByEmail("test@test.pl"));
+                () -> patientService.getPatient("test@test.pl"));
 
         // then
         assertEquals("Patient with email test@test.pl not found", exception.getMessage());
     }
 
     @Test
-    void getPatientByEmail_EmailWithUpperCaseAndSpaces_EmailNormalizedAndPatientReturned() {
+    void getPatient_EmailWithUpperCaseAndSpaces_EmailNormalizedAndPatientReturned() {
         // given
         Optional<Patient> patient = Optional.of(
                 new Patient(
@@ -159,7 +162,7 @@ public class PatientServiceTest {
         when(patientRepository.findByUserEmail("test@test.pl")).thenReturn(patient);
 
         // when
-        PatientDto patientDto = patientService.getPatientByEmail("   TEST@TEST.PL");
+        PatientDto patientDto = patientService.getPatient("   TEST@TEST.PL");
 
         // then
         assertAll(
@@ -281,7 +284,7 @@ public class PatientServiceTest {
     }
 
     @Test
-    void updatePatientByEmail_PatientExists_PatientUpdated() {
+    void updatePatient_PatientExists_PatientUpdated() {
         // given
         Patient patient = new Patient(
                 "333333",
@@ -299,7 +302,7 @@ public class PatientServiceTest {
         when(patientRepository.save(patient)).thenReturn(patient);
 
         // when
-        PatientDto patientDto = patientService.updatePatientByEmail("test@test.pl", updatePatientDto);
+        PatientDto patientDto = patientService.updatePatient("test@test.pl", updatePatientDto);
 
         // then
         assertAll(
@@ -313,7 +316,7 @@ public class PatientServiceTest {
     }
 
     @Test
-    void updatePatientByEmail_EmailWithUpperCaseAndSpaces_PatientUpdated() {
+    void updatePatient_EmailWithUpperCaseAndSpaces_PatientUpdated() {
         // given
         Patient patient = new Patient(
                 "333333",
@@ -331,7 +334,7 @@ public class PatientServiceTest {
         when(patientRepository.save(patient)).thenReturn(patient);
 
         // when
-        PatientDto patientDto = patientService.updatePatientByEmail("  TEST@TEST.PL  ", updatePatientDto);
+        PatientDto patientDto = patientService.updatePatient("  TEST@TEST.PL  ", updatePatientDto);
 
         // then
         assertAll(
@@ -345,7 +348,7 @@ public class PatientServiceTest {
     }
 
     @Test
-    void updatePatientByEmail_PatientExists_PasswordNotChanged() {
+    void updatePatient_PatientExists_PasswordNotChanged() {
         // given
         Patient patient = new Patient(
                 "333333",
@@ -363,14 +366,14 @@ public class PatientServiceTest {
         when(patientRepository.save(patient)).thenReturn(patient);
 
         // when
-        patientService.updatePatientByEmail("test@test.pl", updatePatientDto);
+        patientService.updatePatient("test@test.pl", updatePatientDto);
 
         // then
         assertEquals("pass123", patient.getUser().getPassword());
     }
 
     @Test
-    void updatePatientByEmail_PatientNotExists_ThrowsPatientNotFoundException() {
+    void updatePatient_PatientNotExists_ThrowsPatientNotFoundException() {
         // given
         UpdatePatientDto updatePatientDto = new UpdatePatientDto(
                 "jan",
@@ -381,7 +384,7 @@ public class PatientServiceTest {
 
         // when
         PatientNotFoundException exception = assertThrows(PatientNotFoundException.class,
-                () -> patientService.updatePatientByEmail("test@test.pl", updatePatientDto));
+                () -> patientService.updatePatient("test@test.pl", updatePatientDto));
 
         // then
         assertEquals("Patient with email test@test.pl not found", exception.getMessage());
@@ -389,7 +392,7 @@ public class PatientServiceTest {
     }
 
     @Test
-    void deletePatientByEmail_PatientExists_PatientDeleted() {
+    void deletePatient_PatientExists_PatientDeleted() {
         // given
         Patient patient = new Patient(
                 "333333",
@@ -401,14 +404,14 @@ public class PatientServiceTest {
         when(patientRepository.findByUserEmail("test@test.pl")).thenReturn(Optional.of(patient));
 
         // when
-        patientService.deletePatientByEmail("test@test.pl");
+        patientService.deletePatient("test@test.pl");
 
         // then
-        verify(patientRepository).deleteByUserEmail("test@test.pl");
+        verify(patientRepository).delete(patient);
     }
 
     @Test
-    void deletePatientByEmail_EmailWithUpperCaseAndSpaces_PatientDeleted() {
+    void deletePatient_EmailWithUpperCaseAndSpaces_PatientDeleted() {
         // given
         Patient patient = new Patient(
                 "333333",
@@ -420,24 +423,24 @@ public class PatientServiceTest {
         when(patientRepository.findByUserEmail("test@test.pl")).thenReturn(Optional.of(patient));
 
         // when
-        patientService.deletePatientByEmail("  TEST@TEST.PL  ");
+        patientService.deletePatient("  TEST@TEST.PL  ");
 
         // then
-        verify(patientRepository).deleteByUserEmail("test@test.pl");
+        verify(patientRepository).delete(patient);
     }
 
     @Test
-    void deletePatientByEmail_PatientNotExists_ThrowsPatientNotFoundException() {
+    void deletePatient_PatientNotExists_ThrowsPatientNotFoundException() {
         // given
         when(patientRepository.findByUserEmail("test@test.pl")).thenReturn(Optional.empty());
 
         // when
         PatientNotFoundException exception = assertThrows(PatientNotFoundException.class,
-                () -> patientService.deletePatientByEmail("test@test.pl"));
+                () -> patientService.deletePatient("test@test.pl"));
 
         // then
         assertEquals("Patient with email test@test.pl not found", exception.getMessage());
-        verify(patientRepository, never()).deleteByUserEmail(any());
+        verify(patientRepository, never()).delete(any());
     }
 }
 

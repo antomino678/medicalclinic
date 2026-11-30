@@ -5,7 +5,6 @@ import com.antomino678.medicalclinic.dto.FacilityDto;
 import com.antomino678.medicalclinic.dto.PageDto;
 import com.antomino678.medicalclinic.exception.FacilityAlreadyExistsException;
 import com.antomino678.medicalclinic.exception.FacilityNotFoundException;
-import com.antomino678.medicalclinic.exception.InvalidFacilityNameException;
 import com.antomino678.medicalclinic.service.FacilityService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +20,8 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -43,7 +44,7 @@ public class FacilityControllerTest {
     @Test
     void findAll_FacilitiesExist_FacilitiesReturned() throws Exception {
         // given
-        when(facilityService.getAllFacilities(any(Pageable.class))).thenReturn(new PageDto<>(List.of(
+        when(facilityService.getFacilities(any(Pageable.class))).thenReturn(new PageDto<>(List.of(
                 new FacilityDto("szpital nr 1", "warszawa", "00-001", "polna", "10", 1L),
                 new FacilityDto("przychodnia", "krakow", "30-001", "lesna", "5", 2L)), 0, 10, 2, 1));
 
@@ -62,7 +63,7 @@ public class FacilityControllerTest {
     @Test
     void getFacility_FacilityExists_FacilityReturned() throws Exception {
         // given
-        when(facilityService.getFacilityById(1L))
+        when(facilityService.getFacility(1L))
                 .thenReturn(new FacilityDto("szpital nr 1", "warszawa", "00-001", "polna", "10", 1L));
 
         // when and then
@@ -79,7 +80,7 @@ public class FacilityControllerTest {
     @Test
     void getFacility_FacilityNotExists_ThrowsFacilityNotFoundException() throws Exception {
         // given
-        when(facilityService.getFacilityById(1L)).thenThrow(new FacilityNotFoundException(1L));
+        when(facilityService.getFacility(1L)).thenThrow(new FacilityNotFoundException(1L));
 
         // when and then
         mockMvc.perform(get("/facilities/1"))
@@ -118,16 +119,17 @@ public class FacilityControllerTest {
     }
 
     @Test
-    void createFacility_EmptyName_ThrowsInvalidFacilityNameException() throws Exception {
+    void createFacility_EmptyName_ReturnsBadRequest() throws Exception {
         // given
         CreateFacilityDto createFacilityDto = new CreateFacilityDto("", "warszawa", "00-001", "polna", "10");
-        when(facilityService.addFacility(createFacilityDto)).thenThrow(new InvalidFacilityNameException());
 
         // when and then
         mockMvc.perform(post("/facilities")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createFacilityDto)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("Facility must not be empty"));
+                .andExpect(jsonPath("$.message").value("Facility name must not be blank"));
+
+        verify(facilityService, never()).addFacility(any());
     }
 }

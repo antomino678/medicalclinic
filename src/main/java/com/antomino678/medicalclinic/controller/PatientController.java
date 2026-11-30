@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -29,7 +30,7 @@ public class PatientController {
     @ApiResponse(responseCode = "200", description = "Page of patients")
     @GetMapping
     public PageDto<PatientDto> getPatients(@ParameterObject Pageable pageable) {
-        return patientService.getAllPatients(pageable);
+        return patientService.getPatients(pageable);
     }
 
     @Operation(summary = "Get patient by email")
@@ -39,18 +40,20 @@ public class PatientController {
     @GetMapping("/{email}")
     public PatientDto getPatient(@Parameter(description = "Patient email", example = "jan@test.pl")
                                  @PathVariable String email) {
-        return patientService.getPatientByEmail(email);
+        return patientService.getPatient(email);
     }
 
     @Operation(summary = "Create patient for existing user")
     @ApiResponse(responseCode = "201", description = "Patient created")
+    @ApiResponse(responseCode = "400", description = "Invalid request data (e.g. missing user id or blank personal data)",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @ApiResponse(responseCode = "404", description = "User not found",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @ApiResponse(responseCode = "409", description = "Patient for this user already exists",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PatientDto createPatient(@RequestBody CreatePatientDto createPatientDto) {
+    public PatientDto createPatient(@Valid @RequestBody CreatePatientDto createPatientDto) {
         return patientService.addPatient(createPatientDto);
     }
 
@@ -62,17 +65,19 @@ public class PatientController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletePatient(@Parameter(description = "Patient email", example = "jan@test.pl")
                               @PathVariable String email) {
-        patientService.deletePatientByEmail(email);
+        patientService.deletePatient(email);
     }
 
     @Operation(summary = "Update patient by email")
     @ApiResponse(responseCode = "200", description = "Patient updated")
+    @ApiResponse(responseCode = "400", description = "Invalid request data (e.g. blank name or phone number, missing birthday)",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @ApiResponse(responseCode = "404", description = "Patient not found",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @PutMapping("/{email}")
     public PatientDto updatePatient(@Parameter(description = "Patient email", example = "jan@test.pl")
                                     @PathVariable String email,
-                                    @RequestBody UpdatePatientDto updatePatientDto) {
-        return patientService.updatePatientByEmail(email, updatePatientDto);
+                                    @Valid @RequestBody UpdatePatientDto updatePatientDto) {
+        return patientService.updatePatient(email, updatePatientDto);
     }
 }

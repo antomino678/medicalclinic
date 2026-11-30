@@ -9,9 +9,11 @@ import com.antomino678.medicalclinic.model.User;
 import com.antomino678.medicalclinic.repository.DoctorRepository;
 import com.antomino678.medicalclinic.repository.FacilityRepository;
 import com.antomino678.medicalclinic.repository.UserRepository;
+import com.antomino678.medicalclinic.repository.VisitRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -19,22 +21,22 @@ public class DoctorService {
     private final DoctorRepository doctorRepository;
     private final UserRepository userRepository;
     private final FacilityRepository facilityRepository;
+    private final VisitRepository visitRepository;
     private final DoctorMapper doctorMapper;
 
-    public PageDto<DoctorDto> getAllDoctors(Pageable pageable) {
+    public PageDto<DoctorDto> getDoctors(Pageable pageable) {
         return PageDto.from(doctorRepository.findAll(pageable)
                 .map(doctorMapper::toDto));
     }
 
-    public DoctorDto getDoctorById(Long id) {
+    public DoctorDto getDoctor(Long id) {
         return doctorRepository.findById(id)
                 .map(doctorMapper::toDto)
                 .orElseThrow(() -> new DoctorNotFoundException(id));
     }
 
     public DoctorDto addDoctor(CreateDoctorDto createDoctorDto) {
-        User user = userRepository
-                .findById(createDoctorDto.userId())
+        User user = userRepository.findById(createDoctorDto.userId())
                 .orElseThrow(() -> new UserNotFoundException(createDoctorDto.userId()));
         if (doctorRepository.existsByUserId(createDoctorDto.userId())) {
             throw new DoctorAlreadyExistsException(createDoctorDto.userId());
@@ -43,20 +45,23 @@ public class DoctorService {
         return doctorMapper.toDto(doctorRepository.save(doctor));
     }
 
-    public void deleteDoctorById(Long id) {
-        Doctor doctor = doctorRepository
-                .findById(id)
+    public void deleteDoctor(Long id) {
+        Doctor doctor = doctorRepository.findById(id)
                 .orElseThrow(() -> new DoctorNotFoundException(id));
+        if (visitRepository.existsByDoctorId(id)) {
+            throw new DoctorHasVisitsException(id);
+        }
         doctorRepository.delete(doctor);
     }
 
-    public DoctorDto updateDoctorById(Long id, UpdateDoctorDto updateDoctorDto) {
+    public DoctorDto updateDoctor(Long id, UpdateDoctorDto updateDoctorDto) {
         Doctor doctor = doctorRepository.findById(id)
                 .orElseThrow(() -> new DoctorNotFoundException(id));
         doctor.update(doctorMapper.toDoctor(updateDoctorDto));
         return doctorMapper.toDto(doctorRepository.save(doctor));
     }
 
+    @Transactional
     public DoctorDto addFacility(Long doctorId, Long facilityId) {
         Doctor doctor = doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new DoctorNotFoundException(doctorId));

@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -27,8 +28,8 @@ public class FacilityController {
     @Operation(summary = "Get all facilities (paginated)")
     @ApiResponse(responseCode = "200", description = "Page of facilities")
     @GetMapping
-    public PageDto<FacilityDto> findAll(@ParameterObject Pageable pageable) {
-        return facilityService.getAllFacilities(pageable);
+    public PageDto<FacilityDto> getFacilities(@ParameterObject Pageable pageable) {
+        return facilityService.getFacilities(pageable);
     }
 
     @Operation(summary = "Get facility by id")
@@ -38,18 +39,18 @@ public class FacilityController {
     @GetMapping("/{id}")
     public FacilityDto getFacility(@Parameter(description = "Facility id", example = "1")
                                    @PathVariable Long id) {
-        return facilityService.getFacilityById(id);
+        return facilityService.getFacility(id);
     }
 
     @Operation(summary = "Create facility")
     @ApiResponse(responseCode = "201", description = "Facility created")
-    @ApiResponse(responseCode = "400", description = "Facility name is empty",
+    @ApiResponse(responseCode = "400", description = "Invalid request data (e.g. blank name or address fields)",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @ApiResponse(responseCode = "409", description = "Facility with this name already exists",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public FacilityDto createFacility(@RequestBody CreateFacilityDto createFacilityDto) {
+    public FacilityDto createFacility(@Valid @RequestBody CreateFacilityDto createFacilityDto) {
         return facilityService.addFacility(createFacilityDto);
     }
 }

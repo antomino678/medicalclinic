@@ -19,14 +19,13 @@ public class FacilityService {
     private final FacilityRepository facilityRepository;
     private final FacilityMapper facilityMapper;
 
-    public PageDto<FacilityDto> getAllFacilities(Pageable pageable) {
+    public PageDto<FacilityDto> getFacilities(Pageable pageable) {
         return PageDto.from(facilityRepository.findAll(pageable)
                 .map(facilityMapper::toDto));
     }
 
-    public FacilityDto getFacilityById(Long id) {
-        return facilityRepository
-                .findById(id)
+    public FacilityDto getFacility(Long id) {
+        return facilityRepository.findById(id)
                 .map(facilityMapper::toDto)
                 .orElseThrow(() -> new FacilityNotFoundException(id));
     }

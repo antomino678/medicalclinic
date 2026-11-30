@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -25,11 +26,19 @@ import org.springframework.web.bind.annotation.*;
 public class VisitController {
     private final VisitService visitService;
 
-    @Operation(summary = "Get all visits (paginated)")
+    @Operation(summary = "Get visits (paginated)",
+            description = "Returns all visits, or only visits of the given patient when patientEmail is provided.")
     @ApiResponse(responseCode = "200", description = "Page of visits")
+    @ApiResponse(responseCode = "404", description = "Patient not found",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @GetMapping
-    public PageDto<VisitDto> getVisits(@ParameterObject Pageable pageable) {
-        return visitService.getAllVisits(pageable);
+    public PageDto<VisitDto> getVisits(@Parameter(description = "Patient email to filter visits by", example = "jan@test.pl")
+                                       @RequestParam(required = false) String patientEmail,
+                                       @ParameterObject Pageable pageable) {
+        if (patientEmail == null) {
+            return visitService.getVisits(pageable);
+        }
+        return visitService.getPatientVisits(patientEmail, pageable);
     }
 
     @Operation(summary = "Get visit by id")
@@ -39,24 +48,13 @@ public class VisitController {
     @GetMapping("/{id}")
     public VisitDto getVisit(@Parameter(description = "Visit id", example = "1")
                              @PathVariable Long id) {
-        return visitService.findById(id);
-    }
-
-    @Operation(summary = "Get visits of patient (paginated)")
-    @ApiResponse(responseCode = "200", description = "Page of patient visits")
-    @ApiResponse(responseCode = "404", description = "Patient not found",
-            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
-    @GetMapping("/patient/{email}")
-    public PageDto<VisitDto> getPatientVisits(@Parameter(description = "Patient email", example = "jan@test.pl")
-                                              @PathVariable String email,
-                                              @ParameterObject Pageable pageable) {
-        return visitService.getPatientVisits(email, pageable);
+        return visitService.getVisit(id);
     }
 
     @Operation(summary = "Create visit slot for doctor",
             description = "Visit must be in the future, start before end and start/end at a full quarter of an hour.")
     @ApiResponse(responseCode = "201", description = "Visit created")
-    @ApiResponse(responseCode = "400", description = "Invalid visit time",
+    @ApiResponse(responseCode = "400", description = "Invalid request data (e.g. visit in the past, not at a full quarter of an hour, missing doctor or facility id)",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @ApiResponse(responseCode = "404", description = "Doctor not found",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
@@ -64,13 +62,13 @@ public class VisitController {
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public VisitDto createVisit(@RequestBody CreateVisitDto createVisitDto) {
+    public VisitDto createVisit(@Valid @RequestBody CreateVisitDto createVisitDto) {
         return visitService.addVisit(createVisitDto);
     }
 
     @Operation(summary = "Book visit for patient")
     @ApiResponse(responseCode = "200", description = "Visit booked")
-    @ApiResponse(responseCode = "400", description = "Visit is in the past or email is empty",
+    @ApiResponse(responseCode = "400", description = "Invalid request data (e.g. visit in the past or empty patient email)",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))
     @ApiResponse(responseCode = "404", description = "Visit or patient not found",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorMessageDto.class)))

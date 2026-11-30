@@ -46,7 +46,7 @@ public class UserServiceTest {
     }
 
     @Test
-    void findAllUsers_UsersExist_UsersReturned() {
+    void getUsers_UsersExist_UsersReturned() {
         // given
         List<User> users = List.of(
                 new User("test@test.pl", "pass123"),
@@ -55,7 +55,7 @@ public class UserServiceTest {
         when(userRepository.findAll(pageable)).thenReturn(new PageImpl<>(users, pageable, users.size()));
 
         // when
-        PageDto<UserDto> result = userService.findAllUsers(pageable);
+        PageDto<UserDto> result = userService.getUsers(pageable);
         List<UserDto> userDtos = result.content();
 
         // then
@@ -68,13 +68,13 @@ public class UserServiceTest {
     }
 
     @Test
-    void findAllUsers_NoUsers_EmptyListReturned() {
+    void getUsers_NoUsers_EmptyListReturned() {
         // given
         Pageable pageable = PageRequest.of(0, 10);
         when(userRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
         // when
-        PageDto<UserDto> result = userService.findAllUsers(pageable);
+        PageDto<UserDto> result = userService.getUsers(pageable);
         List<UserDto> userDtos = result.content();
 
         // then
@@ -82,37 +82,37 @@ public class UserServiceTest {
     }
 
     @Test
-    void findUserByEmail_UserExists_UserReturned() {
+    void getUser_UserExists_UserReturned() {
         // given
         when(userRepository.findUserByEmail("test@test.pl")).thenReturn(Optional.of(new User("test@test.pl", "pass123")));
 
         // when
-        UserDto userDto = userService.findUserByEmail("test@test.pl");
+        UserDto userDto = userService.getUser("test@test.pl");
 
         // then
         assertEquals("test@test.pl", userDto.email());
     }
 
     @Test
-    void findUserByEmail_EmailWithUpperCaseAndSpaces_UserReturned() {
+    void getUser_EmailWithUpperCaseAndSpaces_UserReturned() {
         // given
         when(userRepository.findUserByEmail("test@test.pl")).thenReturn(Optional.of(new User("test@test.pl", "pass123")));
 
         // when
-        UserDto userDto = userService.findUserByEmail("  TEST@TEST.PL  ");
+        UserDto userDto = userService.getUser("  TEST@TEST.PL  ");
 
         // then
         assertEquals("test@test.pl", userDto.email());
     }
 
     @Test
-    void findUserByEmail_UserNotExists_ThrowsUserNotFoundException() {
+    void getUser_UserNotExists_ThrowsUserNotFoundException() {
         // given
         when(userRepository.findUserByEmail("test@test.pl")).thenReturn(Optional.empty());
 
         // when
         UserNotFoundException exception = assertThrows(UserNotFoundException.class,
-                () -> userService.findUserByEmail("test@test.pl"));
+                () -> userService.getUser("test@test.pl"));
 
         // then
         assertEquals("User with email test@test.pl not found", exception.getMessage());
@@ -166,7 +166,7 @@ public class UserServiceTest {
     }
 
     @Test
-    void deleteUserByEmail_UserWithoutPatientAndDoctor_UserDeleted() {
+    void deleteUser_UserWithoutPatientAndDoctor_UserDeleted() {
         // given
         User user = new User("test@test.pl", "pass123");
         when(userRepository.findUserByEmail("test@test.pl")).thenReturn(Optional.of(user));
@@ -174,20 +174,20 @@ public class UserServiceTest {
         when(doctorRepository.existsByUserId(user.getId())).thenReturn(false);
 
         // when
-        userService.deleteUserByEmail("test@test.pl");
+        userService.deleteUser("test@test.pl");
 
         // then
         verify(userRepository).delete(user);
     }
 
     @Test
-    void deleteUserByEmail_UserNotExists_ThrowsUserNotFoundException() {
+    void deleteUser_UserNotExists_ThrowsUserNotFoundException() {
         // given
         when(userRepository.findUserByEmail("test@test.pl")).thenReturn(Optional.empty());
 
         // when
         UserNotFoundException exception = assertThrows(UserNotFoundException.class,
-                () -> userService.deleteUserByEmail("test@test.pl"));
+                () -> userService.deleteUser("test@test.pl"));
 
         // then
         assertEquals("User with email test@test.pl not found", exception.getMessage());
@@ -195,7 +195,7 @@ public class UserServiceTest {
     }
 
     @Test
-    void deleteUserByEmail_UserHasPatient_ThrowsUserHasPatientException() {
+    void deleteUser_UserHasPatient_ThrowsUserHasPatientException() {
         // given
         User user = new User("test@test.pl", "pass123");
         when(userRepository.findUserByEmail("test@test.pl")).thenReturn(Optional.of(user));
@@ -203,7 +203,7 @@ public class UserServiceTest {
 
         // when
         UserHasPatientException exception = assertThrows(UserHasPatientException.class,
-                () -> userService.deleteUserByEmail("test@test.pl"));
+                () -> userService.deleteUser("test@test.pl"));
 
         // then
         assertEquals("User with email test@test.pl has an assigned patient and cannot be deleted", exception.getMessage());
@@ -211,7 +211,7 @@ public class UserServiceTest {
     }
 
     @Test
-    void deleteUserByEmail_UserHasDoctor_ThrowsUserHasDoctorException() {
+    void deleteUser_UserHasDoctor_ThrowsUserHasDoctorException() {
         // given
         User user = new User("test@test.pl", "pass123");
         when(userRepository.findUserByEmail("test@test.pl")).thenReturn(Optional.of(user));
@@ -220,7 +220,7 @@ public class UserServiceTest {
 
         // when
         UserHasDoctorException exception = assertThrows(UserHasDoctorException.class,
-                () -> userService.deleteUserByEmail("test@test.pl"));
+                () -> userService.deleteUser("test@test.pl"));
 
         // then
         assertEquals("User with email test@test.pl has an assigned doctor and cannot be deleted", exception.getMessage());
