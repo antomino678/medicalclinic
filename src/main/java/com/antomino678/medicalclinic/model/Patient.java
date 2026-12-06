@@ -22,7 +22,7 @@ public class Patient {
     private String phoneNumber;
     private LocalDate birthday;
 
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", referencedColumnName = "id", unique = true, nullable = false)
     private User user;
 

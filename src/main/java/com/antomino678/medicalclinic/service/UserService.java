@@ -15,9 +15,11 @@ import com.antomino678.medicalclinic.repository.PatientRepository;
 import com.antomino678.medicalclinic.repository.UserRepository;
 import com.antomino678.medicalclinic.util.EmailNormalizer;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class UserService {
@@ -27,12 +29,14 @@ public class UserService {
     private final UserMapper userMapper;
 
     public PageDto<UserDto> getUsers(Pageable pageable) {
+        log.debug("Fetching users, page: {}, size: {}", pageable.getPageNumber(), pageable.getPageSize());
         return PageDto.from(userRepository.findAll(pageable)
                 .map(userMapper::toDto));
     }
 
     public UserDto getUser(String rawEmail) {
         String email = EmailNormalizer.normalize(rawEmail);
+        log.debug("Fetching user with email: {}", email);
         return userRepository.findUserByEmail(email)
                 .map(userMapper::toDto)
                 .orElseThrow(() -> new UserNotFoundException(email));
@@ -40,16 +44,19 @@ public class UserService {
 
     public UserDto addUser(CreateUserDto createUserDto) {
         String email = EmailNormalizer.normalize(createUserDto.email());
+        log.info("Process of adding user with email: {} started", email);
         if (userRepository.findUserByEmail(email).isPresent()) {
             throw new UserAlreadyExistsException(email);
         }
         User user = new User(email, createUserDto.password());
-        userRepository.save(user);
-        return userMapper.toDto(user);
+        User savedUser = userRepository.save(user);
+        log.info("Process of adding user with id: {} finished", savedUser.getId());
+        return userMapper.toDto(savedUser);
     }
 
     public void deleteUser(String rawEmail) {
         String email = EmailNormalizer.normalize(rawEmail);
+        log.info("Process of removing user with email: {} started", email);
         User user = userRepository.findUserByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException(email));
         if (patientRepository.existsByUserId(user.getId())) {
@@ -59,14 +66,17 @@ public class UserService {
             throw new UserHasDoctorException(email);
         }
         userRepository.delete(user);
+        log.info("Process of removing user with email: {} finished", email);
     }
 
     public void changePassword(String rawEmail, ChangePasswordDto changePasswordDto) {
         String email = EmailNormalizer.normalize(rawEmail);
+        log.info("Process of changing password for user with email: {} started", email);
         User user = userRepository.findUserByEmail(email)
                 .orElseThrow(() -> new UserNotFoundException(email));
         user.changePassword(changePasswordDto.newPassword());
         userRepository.save(user);
+        log.info("Process of changing password for user with email: {} finished", email);
     }
 
 }

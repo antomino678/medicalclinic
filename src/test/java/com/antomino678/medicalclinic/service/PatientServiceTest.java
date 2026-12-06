@@ -225,6 +225,7 @@ public class PatientServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(patientRepository.existsByUserId(1L)).thenReturn(false);
         ArgumentCaptor<Patient> patientCaptor = ArgumentCaptor.forClass(Patient.class);
+        when(patientRepository.save(any(Patient.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // when
         patientService.addPatient(createPatientDto);

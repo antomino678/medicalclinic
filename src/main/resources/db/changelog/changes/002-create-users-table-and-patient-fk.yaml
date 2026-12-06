@@ -1,0 +1,53 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-users-table
+      author: piotr
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_users
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_users_email
+              - column:
+                  name: password
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 002-add-user-id-to-patient
+      author: piotr
+      changes:
+        - addColumn:
+            tableName: patient
+            columns:
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_patient_user_id
+
+  - changeSet:
+      id: 002-add-patient-user-fk
+      author: piotr
+      changes:
+        - addForeignKeyConstraint:
+            constraintName: fk_patient_user
+            baseTableName: patient
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id

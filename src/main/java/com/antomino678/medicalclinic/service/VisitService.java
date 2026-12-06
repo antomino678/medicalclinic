@@ -17,12 +17,14 @@ import com.antomino678.medicalclinic.repository.VisitRepository;
 import com.antomino678.medicalclinic.util.EmailNormalizer;
 import com.antomino678.medicalclinic.util.VisitTimeValidator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class VisitService {
@@ -33,11 +35,13 @@ public class VisitService {
     private final VisitMapper visitMapper;
 
     public PageDto<VisitDto> getVisits(Pageable pageable) {
+        log.debug("Fetching visits, page: {}, size: {}", pageable.getPageNumber(), pageable.getPageSize());
         return PageDto.from(visitRepository.findAll(pageable)
                 .map(visitMapper::toDto));
     }
 
     public VisitDto getVisit(Long id) {
+        log.debug("Fetching visit with id: {}", id);
         return visitRepository.findById(id)
                 .map(visitMapper::toDto)
                 .orElseThrow(() -> new VisitNotFoundException(id));
@@ -45,6 +49,7 @@ public class VisitService {
 
     @Transactional
     public VisitDto addVisit(CreateVisitDto createVisitDto) {
+        log.info("Process of adding visit for doctor with id: {} started", createVisitDto.doctorId());
         VisitTimeValidator.validate(createVisitDto.startTime(), createVisitDto.endTime());
         Doctor doctor = doctorRepository.findById(createVisitDto.doctorId())
                 .orElseThrow(() -> new DoctorNotFoundException(createVisitDto.doctorId()));
@@ -53,11 +58,14 @@ public class VisitService {
         validateDoctorWorksInFacility(doctor, facility);
         validateDoctorAvailability(doctor.getId(), createVisitDto.startTime(), createVisitDto.endTime());
         Visit visit = new Visit(createVisitDto.startTime(), createVisitDto.endTime(), doctor, facility);
-        return visitMapper.toDto(visitRepository.save(visit));
+        Visit savedVisit = visitRepository.save(visit);
+        log.info("Process of adding visit with id: {} finished", savedVisit.getId());
+        return visitMapper.toDto(savedVisit);
     }
 
     @Transactional
     public VisitDto registerPatient(Long id, BookVisitDto bookVisitDto) {
+        log.info("Process of booking visit with id: {} started", id);
         Visit visit = visitRepository.findById(id)
                 .orElseThrow(() -> new VisitNotFoundException(id));
         if (visit.isBooked()) {
@@ -68,11 +76,15 @@ public class VisitService {
         Patient patient = patientRepository.findByUserEmail(email)
                 .orElseThrow(() -> new PatientNotFoundException(email));
         visit.assignPatient(patient);
-        return visitMapper.toDto(visitRepository.save(visit));
+        Visit savedVisit = visitRepository.save(visit);
+        log.info("Process of booking visit with id: {} finished", id);
+        return visitMapper.toDto(savedVisit);
     }
 
     public PageDto<VisitDto> getPatientVisits(String rawEmail, Pageable pageable) {
         String email = EmailNormalizer.normalize(rawEmail);
+        log.debug("Fetching visits of patient with email: {}, page: {}, size: {}",
+                email, pageable.getPageNumber(), pageable.getPageSize());
         if (!patientRepository.existsByUserEmail(email)) {
             throw new PatientNotFoundException(email);
         }
