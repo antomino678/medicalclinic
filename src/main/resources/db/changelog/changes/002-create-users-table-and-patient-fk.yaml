@@ -1,6 +1,6 @@
 databaseChangeLog:
   - changeSet:
-      id: 002-create-users-table
+      id: 002-create-users-table-and-patient-fk
       author: piotr
       changes:
         - createTable:
@@ -25,11 +25,6 @@ databaseChangeLog:
                   type: VARCHAR(255)
                   constraints:
                     nullable: false
-
-  - changeSet:
-      id: 002-add-user-id-to-patient
-      author: piotr
-      changes:
         - addColumn:
             tableName: patient
             columns:
@@ -40,11 +35,6 @@ databaseChangeLog:
                     nullable: false
                     unique: true
                     uniqueConstraintName: uq_patient_user_id
-
-  - changeSet:
-      id: 002-add-patient-user-fk
-      author: piotr
-      changes:
         - addForeignKeyConstraint:
             constraintName: fk_patient_user
             baseTableName: patient
