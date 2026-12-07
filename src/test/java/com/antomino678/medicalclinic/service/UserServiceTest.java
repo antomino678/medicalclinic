@@ -123,6 +123,7 @@ public class UserServiceTest {
         // given
         when(userRepository.findUserByEmail("test@test.pl")).thenReturn(Optional.empty());
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // when
         UserDto userDto = userService.addUser(new CreateUserDto("test@test.pl", "pass123"));
@@ -141,6 +142,7 @@ public class UserServiceTest {
         // given
         when(userRepository.findUserByEmail("test@test.pl")).thenReturn(Optional.empty());
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // when
         userService.addUser(new CreateUserDto("  TEST@TEST.PL  ", "pass123"));

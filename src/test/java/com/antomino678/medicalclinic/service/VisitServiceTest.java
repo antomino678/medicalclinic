@@ -135,6 +135,7 @@ public class VisitServiceTest {
         when(doctorRepository.findById(1L)).thenReturn(Optional.of(doctor));
         when(facilityRepository.findById(1L)).thenReturn(Optional.of(facility));
         ArgumentCaptor<Visit> visitCaptor = ArgumentCaptor.forClass(Visit.class);
+        when(visitRepository.save(any(Visit.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // when
         visitService.addVisit(createVisitDto);

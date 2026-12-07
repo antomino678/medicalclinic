@@ -137,6 +137,7 @@ public class FacilityServiceTest {
         CreateFacilityDto createFacilityDto = new CreateFacilityDto("  szpital   nr   1  ", "warszawa", "00-001", "polna", "10");
         when(facilityRepository.existsByNameIgnoreCase("szpital nr 1")).thenReturn(false);
         ArgumentCaptor<Facility> facilityCaptor = ArgumentCaptor.forClass(Facility.class);
+        when(facilityRepository.save(any(Facility.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // when
         facilityService.addFacility(createFacilityDto);
